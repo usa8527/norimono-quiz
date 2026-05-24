@@ -309,65 +309,185 @@
   var answered = false;
   var quizSpeechEnabled = false;
   var japaneseVoice = null;
+  var speechGeneration = 0;
 
-  /* --- 問題文の読み上げ（Web Speech API） --- */
+  /** 幼児向け読み上げ */
+  var SPEECH_RATE = 0.72;
+  var SPEECH_PITCH = 1.08;
+  var SPEECH_GAP_MS = 320;
+
+  /* --- 読み上げ（speechSynthesis） --- */
+  function scoreJapaneseVoice(voice) {
+    var name = voice.name || "";
+    var lang = (voice.lang || "").toLowerCase();
+    if (lang.indexOf("ja") !== 0) {
+      return -1;
+    }
+    if (name.indexOf("Google 日本語") !== -1 || name.indexOf("Google Japanese") !== -1) {
+      return 100;
+    }
+    if (name.indexOf("Kyoko") !== -1) {
+      return 96;
+    }
+    if (name.indexOf("Haruka") !== -1 || name.indexOf("Nanami") !== -1) {
+      return 88;
+    }
+    if (name.indexOf("Google") !== -1) {
+      return 85;
+    }
+    if (name.indexOf("O-Ren") !== -1 || name.indexOf("Hattori") !== -1) {
+      return 78;
+    }
+    if (lang === "ja-jp" && voice.localService) {
+      return 70;
+    }
+    if (voice.localService) {
+      return 55;
+    }
+    return 25;
+  }
+
+  function pickJapaneseVoice(voices) {
+    var best = null;
+    var bestScore = -1;
+    var i;
+    for (i = 0; i < voices.length; i += 1) {
+      var s = scoreJapaneseVoice(voices[i]);
+      if (s > bestScore) {
+        bestScore = s;
+        best = voices[i];
+      }
+    }
+    return best;
+  }
+
+  function refreshJapaneseVoice() {
+    if (!window.speechSynthesis) {
+      return;
+    }
+    var voices = window.speechSynthesis.getVoices();
+    if (voices.length > 0) {
+      japaneseVoice = pickJapaneseVoice(voices);
+    }
+  }
+
   function initSpeech() {
     if (!window.speechSynthesis) {
       return;
     }
-    function pickVoice() {
-      var voices = window.speechSynthesis.getVoices();
-      var i;
-      japaneseVoice = null;
-      for (i = 0; i < voices.length; i += 1) {
-        if (voices[i].lang.indexOf("ja") === 0) {
-          japaneseVoice = voices[i];
-          break;
-        }
-      }
+    refreshJapaneseVoice();
+    window.speechSynthesis.onvoiceschanged = refreshJapaneseVoice;
+  }
+
+  function warmupSpeech() {
+    if (!window.speechSynthesis) {
+      return;
     }
-    pickVoice();
-    window.speechSynthesis.onvoiceschanged = pickVoice;
+    window.speechSynthesis.resume();
+    refreshJapaneseVoice();
+  }
+
+  function ensureJapaneseVoice() {
+    refreshJapaneseVoice();
+  }
+
+  function normalizeSpeechText(text) {
+    return String(text).replace(/\s+/g, "");
   }
 
   function stopSpeech() {
+    speechGeneration += 1;
     if (window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
   }
 
-  function speakText(text) {
-    if (!quizSpeechEnabled || !window.speechSynthesis || !text) {
-      return;
-    }
-    stopSpeech();
-    var utterance = new SpeechSynthesisUtterance(text);
+  function createUtterance(text, options) {
+    var opts = options || {};
+    var utterance = new SpeechSynthesisUtterance(normalizeSpeechText(text));
     utterance.lang = "ja-JP";
-    utterance.rate = 0.85;
-    utterance.pitch = 1.05;
+    utterance.rate = opts.rate != null ? opts.rate : SPEECH_RATE;
+    utterance.pitch = opts.pitch != null ? opts.pitch : SPEECH_PITCH;
+    utterance.volume = 1;
     if (japaneseVoice) {
       utterance.voice = japaneseVoice;
     }
-    window.speechSynthesis.speak(utterance);
+    return utterance;
+  }
+
+  /**
+   * 文を分けて順番に読む（間をあけて幼児向けに）
+   * @param {string[]} parts
+   * @param {{ requireQuiz?: boolean, rate?: number, gapMs?: number }} options
+   */
+  function speakSequence(parts, options) {
+    var opts = options || {};
+    var list = [];
+    var gen;
+    var index;
+    var gapMs;
+
+    if (!window.speechSynthesis) {
+      return;
+    }
+    if (opts.requireQuiz && !quizSpeechEnabled) {
+      return;
+    }
+
+    parts.forEach(function (p) {
+      if (p) {
+        list.push(normalizeSpeechText(p));
+      }
+    });
+    if (list.length === 0) {
+      return;
+    }
+
+    ensureJapaneseVoice();
+    stopSpeech();
+    gen = speechGeneration;
+    index = 0;
+    gapMs = opts.gapMs != null ? opts.gapMs : SPEECH_GAP_MS;
+
+    function speakNext() {
+      var utterance;
+      if (gen !== speechGeneration || index >= list.length) {
+        return;
+      }
+      utterance = createUtterance(list[index], opts);
+      utterance.onend = function () {
+        if (gen !== speechGeneration) {
+          return;
+        }
+        index += 1;
+        if (index < list.length) {
+          setTimeout(speakNext, gapMs);
+        }
+      };
+      utterance.onerror = function () {
+        if (gen !== speechGeneration) {
+          return;
+        }
+        index += 1;
+        if (index < list.length) {
+          setTimeout(speakNext, gapMs);
+        }
+      };
+      window.speechSynthesis.speak(utterance);
+    }
+
+    speakNext();
   }
 
   function speakQuestion(askName) {
-    speakText("これは、" + askName + "？");
+    speakSequence(
+      ["これは", askName, "ですか？"],
+      { requireQuiz: true, gapMs: 380 }
+    );
   }
 
-  function speakGuide(text) {
-    if (!window.speechSynthesis || !text) {
-      return;
-    }
-    stopSpeech();
-    var utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "ja-JP";
-    utterance.rate = 0.82;
-    utterance.pitch = 1.05;
-    if (japaneseVoice) {
-      utterance.voice = japaneseVoice;
-    }
-    window.speechSynthesis.speak(utterance);
+  function speakGuide(name, desc) {
+    speakSequence([name, desc], { gapMs: 450 });
   }
 
   /* --- 効果音（Web Audio API・外部ファイルなし） --- */
@@ -566,7 +686,7 @@
     document.body.classList.add("zukan-detail-open");
     setPageTheme(vehicle.theme);
     setTimeout(function () {
-      speakGuide(vehicle.name + "。" + vehicle.desc);
+      speakGuide(vehicle.name, vehicle.desc);
     }, 300);
   }
 
@@ -718,6 +838,7 @@
 
   function onFirstTouch() {
     unlockAudio();
+    warmupSpeech();
   }
 
   btnStart.addEventListener("click", function () {

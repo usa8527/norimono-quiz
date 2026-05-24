@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#4a90d9">
+  <title>のりもの ○×クイズ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-default">
+  <div class="app">
+    <!-- スタート画面 -->
+    <section id="screen-start" class="screen screen--active">
+      <h1 class="title">のりもの<br>○×クイズ</h1>
+      <p class="subtitle">のりものを みて<br>○か ×か こたえよう！</p>
+      <div class="start-vehicles" id="start-vehicles" aria-hidden="true"></div>
+      <div class="start-actions">
+        <button type="button" class="btn btn--primary btn--large" id="btn-start">
+          はじめる
+        </button>
+        <button type="button" class="btn btn--zukan btn--large" id="btn-zukan">
+          📖 ずかん
+        </button>
+      </div>
+    </section>
+
+    <!-- ずかん一覧 -->
+    <section id="screen-zukan" class="screen">
+      <header class="zukan-header">
+        <button type="button" class="btn btn--back" id="btn-zukan-back">← もどる</button>
+        <h2 class="zukan-title">のりもの ずかん</h2>
+      </header>
+      <p class="zukan-hint">タップして おおきく みよう！</p>
+      <div class="zukan-grid" id="zukan-grid"></div>
+    </section>
+
+    <!-- ずかん くわしく -->
+    <div id="zukan-detail" class="zukan-detail hidden" role="dialog" aria-modal="true" aria-labelledby="zukan-detail-name">
+      <div class="zukan-detail__panel">
+        <button type="button" class="btn btn--close" id="btn-zukan-close">とじる</button>
+        <div class="vehicle-card vehicle-card--detail" id="zukan-detail-card">
+          <div class="vehicle-art vehicle-art--detail" id="zukan-detail-art" role="img"></div>
+        </div>
+        <h3 class="zukan-detail__name" id="zukan-detail-name">しんかんせん</h3>
+        <p class="zukan-detail__desc" id="zukan-detail-desc"></p>
+      </div>
+    </div>
+
+    <!-- クイズ画面 -->
+    <section id="screen-quiz" class="screen">
+      <div class="progress">
+        <span id="question-num">1</span> / <span id="question-total">10</span>
+      </div>
+
+      <div class="vehicle-card vehicle-card--float" id="vehicle-card">
+        <div class="vehicle-card__shine" aria-hidden="true"></div>
+        <div class="vehicle-card__dots" aria-hidden="true"></div>
+        <div class="vehicle-art" id="vehicle-art" role="img" aria-label="のりもの"></div>
+      </div>
+
+      <p class="question" id="question-text">これは しんかんせん？</p>
+
+      <div class="feedback-wrap" id="feedback-wrap">
+        <div class="sparkles" aria-hidden="true">
+          <span class="sparkle sparkle--star sparkle--pink" style="--dx:-72px;--dy:-58px;--delay:0s"></span>
+          <span class="sparkle sparkle--dot sparkle--yellow" style="--dx:68px;--dy:-62px;--delay:0.05s"></span>
+          <span class="sparkle sparkle--star sparkle--yellow" style="--dx:-88px;--dy:12px;--delay:0.08s"></span>
+          <span class="sparkle sparkle--dot sparkle--blue" style="--dx:82px;--dy:8px;--delay:0.03s"></span>
+          <span class="sparkle sparkle--star sparkle--blue" style="--dx:-48px;--dy:68px;--delay:0.1s"></span>
+          <span class="sparkle sparkle--dot sparkle--pink" style="--dx:52px;--dy:72px;--delay:0.06s"></span>
+          <span class="sparkle sparkle--star sparkle--yellow" style="--dx:0px;--dy:-78px;--delay:0.04s"></span>
+          <span class="sparkle sparkle--dot sparkle--pink" style="--dx:-28px;--dy:-42px;--delay:0.12s"></span>
+          <span class="sparkle sparkle--star sparkle--pink" style="--dx:36px;--dy:-38px;--delay:0.07s"></span>
+          <span class="sparkle sparkle--dot sparkle--yellow" style="--dx:-58px;--dy:48px;--delay:0.09s"></span>
+        </div>
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+      </div>
+
+      <div class="answers" id="answers">
+        <button type="button" class="btn btn--yes" id="btn-yes" data-answer="yes">
+          <span class="btn-icon">⭕</span>
+          <span class="btn-label">はい</span>
+        </button>
+        <button type="button" class="btn btn--no" id="btn-no" data-answer="no">
+          <span class="btn-icon">❌</span>
+          <span class="btn-label">いいえ</span>
+        </button>
+      </div>
+
+      <button type="button" class="btn btn--next hidden" id="btn-next">
+        つぎへ
+      </button>
+    </section>
+
+    <!-- 結果画面 -->
+    <section id="screen-result" class="screen">
+      <h2 class="result-title">おつかれさま！</h2>
+      <p class="result-score" id="result-score">10もんちゅう 8もん せいかい</p>
+
+      <div class="medal-stage" id="medal-stage">
+        <div class="result-sparkles" aria-hidden="true">
+          <span class="result-sparkle result-sparkle--star result-sparkle--pink" style="--dx:-90px;--dy:-70px;--delay:0s"></span>
+          <span class="result-sparkle result-sparkle--dot result-sparkle--yellow" style="--dx:85px;--dy:-75px;--delay:0.06s"></span>
+          <span class="result-sparkle result-sparkle--star result-sparkle--yellow" style="--dx:-100px;--dy:10px;--delay:0.1s"></span>
+          <span class="result-sparkle result-sparkle--dot result-sparkle--blue" style="--dx:95px;--dy:5px;--delay:0.04s"></span>
+          <span class="result-sparkle result-sparkle--star result-sparkle--blue" style="--dx:-55px;--dy:85px;--delay:0.08s"></span>
+          <span class="result-sparkle result-sparkle--dot result-sparkle--pink" style="--dx:60px;--dy:90px;--delay:0.12s"></span>
+          <span class="result-sparkle result-sparkle--star result-sparkle--yellow" style="--dx:0px;--dy:-95px;--delay:0.02s"></span>
+          <span class="result-sparkle result-sparkle--dot result-sparkle--pink" style="--dx:-35px;--dy:-50px;--delay:0.14s"></span>
+          <span class="result-sparkle result-sparkle--star result-sparkle--pink" style="--dx:40px;--dy:-48px;--delay:0.07s"></span>
+          <span class="result-sparkle result-sparkle--dot result-sparkle--yellow" style="--dx:-70px;--dy:55px;--delay:0.11s"></span>
+          <span class="result-sparkle result-sparkle--star result-sparkle--blue" style="--dx:75px;--dy:60px;--delay:0.05s"></span>
+          <span class="result-sparkle result-sparkle--dot result-sparkle--blue" style="--dx:0px;--dy:88px;--delay:0.09s"></span>
+        </div>
+        <div class="medal-wrap" id="medal-wrap">
+          <div class="medal-glow" aria-hidden="true"></div>
+          <div class="medal-display" id="medal-display">🥇</div>
+        </div>
+        <p class="medal-cheer hidden" id="medal-cheer">またがんばろう！</p>
+      </div>
+
+      <p class="result-message" id="result-message">すごいね！</p>
+      <div class="result-actions">
+        <button type="button" class="btn btn--primary btn--large" id="btn-retry">
+          もういちど
+        </button>
+        <button type="button" class="btn btn--home btn--large" id="btn-home">
+          しゅうりょう
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
